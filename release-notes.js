@@ -1,14 +1,14 @@
-/* WA Scoring 0.6.4.24 — registro de novedades. No usa Firebase ni IndexedDB. */
+/* WA Scoring 0.6.4.25 — registro de novedades. No usa Firebase ni IndexedDB. */
 (() => {
  'use strict';
  // Actualizar estos datos en CADA próxima versión que tenga novedades visibles.
  const RELEASE = Object.freeze({
-  version:'0.6.4.24',
+  version:'0.6.4.25',
   changes:[
-   'Planilla firmada en PDF real para anotadores y organizadores: preparar, compartir o guardar en Archivos.',
-   'Estadísticas individuales de competencia por enlace o código de 7 días; se guardan en Mis competencias.',
-   'Se conserva el respaldo .wascore y la exportación de planillas validadas sin conexión.',
-   'Recepción guiada desde Chrome/Safari mediante el portapapeles, para entrenamientos y competencias.' 
+   'Estadísticas explicadas: interpretación breve de cada indicador y ayuda ⓘ con sugerencias de uso.',
+   'Desviación estándar de puntaje: considera solo tandas completas y requiere al menos dos tandas.',
+   'Comparación personal automática cuando existe una sesión anterior completa del mismo arquero y formato.',
+   'Se mantienen la recuperación Firebase, el PDF firmado y los enlaces individuales de competencias.'
   ]
  });
  const KEY='wa-scoring-changelog-ack-v1';
