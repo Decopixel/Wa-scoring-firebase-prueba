@@ -237,7 +237,7 @@ function base(inner){
  const showCredits=view.page==='home'||view.page==='competitions';
  // La primera bienvenida no permite saltar la guía mediante navegación inferior.
  const bottomNav=view.page==='welcome'?'':`<nav class="nav" aria-label="Secciones principales">${nav.map(([id,ico,label])=>`<button type="button" data-action="nav" data-value="${id}" class="${at===id?'active':''}"><span class="ico">${ico}</span>${label}</button>`).join('')}</nav>`;
- return `<div class="screen"><header class="top"><div><div class="eyebrow">WORLD ARCHERY · ${modeForPage()==='competition'?'COMPETENCIA':'ENTRENAMIENTO'}</div><h1>WA Scoring</h1><div class="sub">${getSub()} · ${badge} · v0.6.4.25 piloto</div>${showCredits?'<div class="sub wa-project-credit">Créditos · Desarrollado por <strong>Michael Opitz Jürgens</strong></div>':''}</div><div class="mark">◎</div></header><main class="content">${view.notice?`<div class="notice ${view.error?'':'success'}" role="status">${e(view.notice)} <button type="button" class="btn ghost small" data-action="clear-notice" aria-label="Cerrar aviso">×</button></div>`:''}${inner}</main></div>${bottomNav}<section id="print-sheet"></section>`;
+ return `<div class="screen"><header class="top"><div><div class="eyebrow">WORLD ARCHERY · ${modeForPage()==='competition'?'COMPETENCIA':'ENTRENAMIENTO'}</div><h1>WA Scoring</h1><div class="sub">${getSub()} · ${badge} · v0.6.4.26 piloto</div>${showCredits?'<div class="sub wa-project-credit">Créditos · Desarrollado por <strong>Michael Opitz Jürgens</strong></div>':''}</div><div class="mark">◎</div></header><main class="content">${view.notice?`<div class="notice ${view.error?'':'success'}" role="status">${e(view.notice)} <button type="button" class="btn ghost small" data-action="clear-notice" aria-label="Cerrar aviso">×</button></div>`:''}${inner}</main></div>${bottomNav}<section id="print-sheet"></section>`;
 }
 function metrics(arr,arrLen){const pts=sum(arr),max=arrLen||arr.length;return `<div class="stats"><div class="stat"><b>${pts}</b><small>Puntos</small></div><div class="stat"><b>${arr.length}</b><small>Flechas</small></div><div class="stat"><b>${arr.length?money(pts/arr.length):'—'}</b><small>Promedio</small></div></div>`}
 
@@ -516,15 +516,26 @@ function completeEndStats(arr,perEnd){
  const deviation=n>=2?Math.sqrt(totals.reduce((a,b)=>a+(b-mean)**2,0)/n):NaN;
  return {totals,mean,deviation,complete:n,partial:arr.length%perEnd};
 }
+// 0.6.4.26: reconocer fechas agregadas accidentalmente al NOMBRE del arquero.
+// La corrección solo se usa al buscar estadísticas comparables: NO edita sesiones,
+// NO modifica firmas y no unifica nombres distintos (solo un sufijo DD/MM/AA[AA]).
+function comparisonArcherName(value){
+ const name=String(value||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ');
+ const trailing=name.match(/\s+\(?\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})\s*\)?$/);
+ if(!trailing)return name;
+ const day=Number(trailing[1]),month=Number(trailing[2]);
+ if(day<1||day>31||month<1||month>12)return name;
+ return name.slice(0,trailing.index).trim();
+}
 function previousComparable(s){
  // No mezclar sesiones de distintos arqueros, distancias, formatos, períodos o número de flechas.
  if(view.period!=='all'||s.status!=='finished'||shots(s).length!==fmt(s).maxEnds*fmt(s).perEnd)return null;
  const pool=view.page==='detail'?sessions:view.page==='personal-detail'?personal:[];
- const key=String(s.archerName||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const key=comparisonArcherName(s.archerName);
  const date=x=>Date.parse(view.page==='personal-detail'?(x.eventDate||x.createdAt):(x.createdAt||x.updatedAt));
  const when=date(s);
  if(!key||!Number.isFinite(when))return null;
- return pool.filter(x=>x.id!==s.id&&x.status==='finished'&&x.formatId===s.formatId&&String(x.archerName||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()===key&&shots(x).length===fmt(s).maxEnds*fmt(s).perEnd&&Number.isFinite(date(x))&&date(x)<when).sort((a,b)=>date(b)-date(a))[0]||null;
+ return pool.filter(x=>x.id!==s.id&&x.status==='finished'&&x.formatId===s.formatId&&comparisonArcherName(x.archerName)===key&&shots(x).length===fmt(s).maxEnds*fmt(s).perEnd&&Number.isFinite(date(x))&&date(x)<when).sort((a,b)=>date(b)-date(a))[0]||null;
 }
 function differenceMessage(now,before,unit,lowerIsBetter=false){
  if(!Number.isFinite(before)||!Number.isFinite(now))return 'Aún no hay datos suficientes para comparar este indicador.';

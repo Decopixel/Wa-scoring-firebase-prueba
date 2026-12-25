@@ -1,14 +1,13 @@
-/* WA Scoring 0.6.4.25 — registro de novedades. No usa Firebase ni IndexedDB. */
+/* WA Scoring 0.6.4.26 — registro de novedades. No usa Firebase ni IndexedDB. */
 (() => {
  'use strict';
  // Actualizar estos datos en CADA próxima versión que tenga novedades visibles.
  const RELEASE = Object.freeze({
-  version:'0.6.4.25',
+  version:'0.6.4.26',
   changes:[
-   'Estadísticas explicadas: interpretación breve de cada indicador y ayuda ⓘ con sugerencias de uso.',
-   'Desviación estándar de puntaje: considera solo tandas completas y requiere al menos dos tandas.',
-   'Comparación personal automática cuando existe una sesión anterior completa del mismo arquero y formato.',
-   'Se mantienen la recuperación Firebase, el PDF firmado y los enlaces individuales de competencias.'
+   'Comparación histórica: reconoce fechas añadidas al final del nombre del arquero (ej.: Michael 12/12/26).',
+   'Se mantienen los requisitos de mismo formato, sesión completa y fecha anterior para comparar.',
+   'No se modifican entrenamientos ni datos guardados; se conservan las estadísticas interpretadas de la .25.'
   ]
  });
  const KEY='wa-scoring-changelog-ack-v1';
