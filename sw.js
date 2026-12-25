@@ -1,9 +1,9 @@
-/* WA Scoring v0.6.4.26 PILOTO: espera aprobación para activar nueva versión. */
-const VERSION = '0.6.4.26';
-const CACHE = 'wa-scoring-shell-v42';
+/* WA Scoring v0.6.4.28 PILOTO: espera aprobación para activar nueva versión. */
+const VERSION = '0.6.4.28';
+const CACHE = 'wa-scoring-shell-v45';
 const FILES = [
-  './', './index.html', './app.css?v=0.6.4.26', './app.js?v=0.6.4.26',
-  './draw-pdf.js?v=0.6.4.24', './updates.js?v=0.6.4.26', './release-notes.js?v=0.6.4.26',
+  './', './index.html', './app.css?v=0.6.4.28', './app.js?v=0.6.4.28',
+  './draw-pdf.js?v=0.6.4.24', './updates.js?v=0.6.4.28', './release-notes.js?v=0.6.4.28',
   './usage-analytics.js?v=0.6.4.24',
   './cloud.js?v=0.6.4.24', './eliminations.js?v=0.6.4.5',
   './qr.js?v=0.6.4.5', './firebase-config.js?v=0.6.4.5',

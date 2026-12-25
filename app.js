@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const app=document.querySelector('#app');
 const formats={indoor18:{name:'Indoor · 18 metros',faceCm:40,perEnd:3,maxEnds:20,distance:'18 m',max:600},barebow50:{name:'Barebow · 50 metros',faceCm:122,perEnd:6,maxEnds:12,distance:'50 m',max:720},recurve70:{name:'Recurvo Olímpico · 70 metros',faceCm:122,perEnd:6,maxEnds:12,distance:'70 m',max:720}};
-const view={editShot:null,disputeVisible:false,correctionVisible:false,page:'home',active:null,detailTab:'planilla',impactScope:'all',impactEnd:1,period:'all',statsSection:'resumen',showAll:false,activePersonal:null,spectatorNumber:null,spectatorFilter:'all',activeEvent:null,eventTab:'roster',elimGroup:null,elimMatch:null,elimTaskId:null,elimSide:'a',spectatorMatchId:null,spectatorLiveFilter:'all',activeTarget:1,activePosition:'A',categoryFilter:'all',busy:false,notice:'',error:false,zoom:1,panX:0,panY:0,trainingScrollY:0,trainingLastSession:null,trainingLastCount:-1,trainingShareLink:"",trainingShareSessionId:null,incomingTrainingCode:"",incomingTraining:null,receivingTraining:false,trainingClipboardReady:false,receiveCompetition:false,personalShare:null,signedPdf:null};
+const view={editShot:null,disputeVisible:false,correctionVisible:false,page:'home',active:null,detailTab:'planilla',impactScope:'all',impactEnd:1,period:'all',statsSection:'resumen',compareTargetId:'',showAll:false,activePersonal:null,spectatorNumber:null,spectatorFilter:'all',activeEvent:null,eventTab:'roster',elimGroup:null,elimMatch:null,elimTaskId:null,elimSide:'a',spectatorMatchId:null,spectatorLiveFilter:'all',activeTarget:1,activePosition:'A',categoryFilter:'all',busy:false,notice:'',error:false,zoom:1,panX:0,panY:0,trainingScrollY:0,trainingLastSession:null,trainingLastCount:-1,trainingShareLink:"",trainingShareSessionId:null,incomingTrainingCode:"",incomingTraining:null,receivingTraining:false,trainingClipboardReady:false,receiveCompetition:false,personalShare:null,signedPdf:null};
 let sessions=[],events=[],personal=[], db;
 const publicState={rooms:[],room:null,scores:[],brackets:[],live:[],error:'',loading:false,stopList:null,stopRoom:null,roomId:''};
 // Sincronización en nube (piloto): módulo desacoplado del historial local de entrenamientos.
@@ -237,7 +237,7 @@ function base(inner){
  const showCredits=view.page==='home'||view.page==='competitions';
  // La primera bienvenida no permite saltar la guía mediante navegación inferior.
  const bottomNav=view.page==='welcome'?'':`<nav class="nav" aria-label="Secciones principales">${nav.map(([id,ico,label])=>`<button type="button" data-action="nav" data-value="${id}" class="${at===id?'active':''}"><span class="ico">${ico}</span>${label}</button>`).join('')}</nav>`;
- return `<div class="screen"><header class="top"><div><div class="eyebrow">WORLD ARCHERY · ${modeForPage()==='competition'?'COMPETENCIA':'ENTRENAMIENTO'}</div><h1>WA Scoring</h1><div class="sub">${getSub()} · ${badge} · v0.6.4.26 piloto</div>${showCredits?'<div class="sub wa-project-credit">Créditos · Desarrollado por <strong>Michael Opitz Jürgens</strong></div>':''}</div><div class="mark">◎</div></header><main class="content">${view.notice?`<div class="notice ${view.error?'':'success'}" role="status">${e(view.notice)} <button type="button" class="btn ghost small" data-action="clear-notice" aria-label="Cerrar aviso">×</button></div>`:''}${inner}</main></div>${bottomNav}<section id="print-sheet"></section>`;
+ return `<div class="screen"><header class="top"><div><div class="eyebrow">WORLD ARCHERY · ${modeForPage()==='competition'?'COMPETENCIA':'ENTRENAMIENTO'}</div><h1>WA Scoring</h1><div class="sub">${getSub()} · ${badge} · v0.6.4.28 piloto</div>${showCredits?'<div class="sub wa-project-credit">Créditos · Desarrollado por <strong>Michael Opitz Jürgens</strong></div>':''}</div><div class="mark">◎</div></header><main class="content">${view.notice?`<div class="notice ${view.error?'':'success'}" role="status">${e(view.notice)} <button type="button" class="btn ghost small" data-action="clear-notice" aria-label="Cerrar aviso">×</button></div>`:''}${inner}</main></div>${bottomNav}<section id="print-sheet"></section>`;
 }
 function metrics(arr,arrLen){const pts=sum(arr),max=arrLen||arr.length;return `<div class="stats"><div class="stat"><b>${pts}</b><small>Puntos</small></div><div class="stat"><b>${arr.length}</b><small>Flechas</small></div><div class="stat"><b>${arr.length?money(pts/arr.length):'—'}</b><small>Promedio</small></div></div>`}
 
@@ -516,7 +516,7 @@ function completeEndStats(arr,perEnd){
  const deviation=n>=2?Math.sqrt(totals.reduce((a,b)=>a+(b-mean)**2,0)/n):NaN;
  return {totals,mean,deviation,complete:n,partial:arr.length%perEnd};
 }
-// 0.6.4.26: reconocer fechas agregadas accidentalmente al NOMBRE del arquero.
+// 0.6.4.28: reconocer fechas agregadas accidentalmente al NOMBRE del arquero.
 // La corrección solo se usa al buscar estadísticas comparables: NO edita sesiones,
 // NO modifica firmas y no unifica nombres distintos (solo un sufijo DD/MM/AA[AA]).
 function comparisonArcherName(value){
@@ -537,6 +537,32 @@ function previousComparable(s){
  if(!key||!Number.isFinite(when))return null;
  return pool.filter(x=>x.id!==s.id&&x.status==='finished'&&x.formatId===s.formatId&&comparisonArcherName(x.archerName)===key&&shots(x).length===fmt(s).maxEnds*fmt(s).perEnd&&Number.isFinite(date(x))&&date(x)<when).sort((a,b)=>date(b)-date(a))[0]||null;
 }
+// v0.6.4.28: la referencia elegida es única en Resumen y Comparar.
+// Únicamente en el historial de entrenamientos: nunca consulta resultados ajenos en Firebase.
+function trainingComparisonDate(s){
+ const date=Date.parse(s?.createdAt||s?.updatedAt||'');
+ return Number.isFinite(date)?new Date(date).toLocaleDateString('es-CL'):'Fecha no disponible';
+}
+function selectedTrainingComparison(s){
+ if(view.page!=='detail')return previousComparable(s);
+ const pool=bestComparableRounds(s);
+ const manual=pool.find(x=>x.id===view.compareTargetId);
+ if(manual)return manual;
+ const automatic=previousComparable(s);
+ return automatic&&pool.some(x=>x.id===automatic.id)?automatic:null;
+}
+function isManualTrainingComparison(s){
+ return view.page==='detail'&&bestComparableRounds(s).some(x=>x.id===view.compareTargetId);
+}
+function trainingComparisonChoice(s,selectId){
+ if(view.page!=='detail')return '';
+ const f={...fmt(s),id:s.formatId},valid=completedTrainingRound(s,f);
+ if(!valid)return '<div class="notice">Finaliza todas las tandas para comparar con resultados completos.</div>';
+ const pool=bestComparableRounds(s),auto=previousComparable(s),selected=isManualTrainingComparison(s)?view.compareTargetId:'';
+ const autoLabel=auto&&pool.some(x=>x.id===auto.id)?`Automática · ${total(auto)} pts · ${auto.archerName||'Arquero'} · ${trainingComparisonDate(auto)}`:'Automática · sin sesión previa del mismo arquero';
+ const opts=pool.map(x=>`<option value="${e(x.id)}" ${selected===x.id?'selected':''}>${total(x)} pts · ${e(x.archerName||'Arquero')} · ${e(trainingComparisonDate(x))}</option>`).join('');
+ return `<div class="field wa-compare-picker"><label for="${selectId}">Entrenamiento B · elegir con cuál comparar</label><select id="${selectId}" aria-label="Entrenamiento B para comparar"><option value="" ${!selected?'selected':''}>${e(autoLabel)}</option>${opts}</select><small class="muted">Solo entrenamientos anteriores, completos y del mismo formato, ordenados por puntaje. Puedes escoger otro arquero guardado en este dispositivo; eso compara resultados, no tu evolución personal.</small>${!pool.length?'<div class="notice">Todavía no hay entrenamientos anteriores completos del mismo formato en este dispositivo.</div>':''}</div>`;
+}
 function differenceMessage(now,before,unit,lowerIsBetter=false){
  if(!Number.isFinite(before)||!Number.isFinite(now))return 'Aún no hay datos suficientes para comparar este indicador.';
  const delta=now-before,eps=0.005;
@@ -549,20 +575,24 @@ function explainedMetric(label,value,brief,explanation,practice){
  return `<div class="wa-metric-explained"><div class="wa-insight-line"><span>${e(label)}</span><strong>${e(value)}</strong></div><p class="wa-insight-brief">${e(brief)}</p><details class="wa-insight-more"><summary aria-label="Explicación de ${e(label)}">ⓘ ¿Qué significa y cómo utilizarlo?</summary><div class="wa-insight-expanded"><p>${e(explanation)}</p><p><strong>Para mejorar:</strong> ${e(practice)}</p></div></details></div>`;
 }
 function summaryTrends(s,arr){
- const f=fmt(s),past=previousComparable(s);
+ const f=fmt(s),past=view.page==='detail'?selectedTrainingComparison(s):previousComparable(s);
  if(view.period!=='all')return 'La interpretación corresponde a esta mitad. Para comparar con sesiones anteriores, selecciona «Completo».';
- if(!past)return 'Aún no hay una sesión anterior completa del mismo arquero y formato para establecer una tendencia personal.';
+ if(!past)return 'Aún no hay una sesión anterior completa comparable para establecer una tendencia. Si hay resultados de otro arquero, elígelos en Entrenamiento B.';
  const old=shots(past),nowAvg=sum(arr)/Math.max(1,arr.length),oldAvg=sum(old)/old.length;
  const nowDE=completeEndStats(arr,f.perEnd).deviation,oldDE=completeEndStats(old,f.perEnd).deviation;
  const pts=nowAvg>oldAvg+.005?'subió':nowAvg<oldAvg-.005?'bajó':'se mantuvo';
- const regularity=Number.isFinite(nowDE)&&Number.isFinite(oldDE)?(nowDE<oldDE-.005?'y tus tandas fueron más regulares':nowDE>oldDE+.005?'y tus tandas fueron menos regulares':'y tu regularidad fue similar'):'';
- return `Respecto de tu entrenamiento comparable anterior, tu promedio por flecha ${pts} (${money(oldAvg)} → ${money(nowAvg)}) ${regularity}. Una mejor regularidad no siempre significa mayor puntaje.`;
+ const regularity=Number.isFinite(nowDE)&&Number.isFinite(oldDE)?(nowDE<oldDE-.005?'y tus tandas fueron más regulares':nowDE>oldDE+.005?'y tus tandas fueron menos regulares':'y la regularidad fue similar'):' ';
+ const sameArcher=comparisonArcherName(past.archerName)===comparisonArcherName(s.archerName);
+ const manual=isManualTrainingComparison(s);
+ const label=`${past.archerName||'Arquero'} · ${trainingComparisonDate(past)} · ${total(past)} puntos`;
+ if(!sameArcher)return `Comparación con ${label}: el promedio por flecha de esta sesión ${pts} (${money(oldAvg)} → ${money(nowAvg)}) ${regularity}. Son arqueros distintos: esto NO representa tu evolución personal.`;
+ return `${manual?'Frente al entrenamiento B elegido':'Respecto de tu entrenamiento anterior comparable'} (${label}), tu promedio por flecha ${pts} (${money(oldAvg)} → ${money(nowAvg)}) ${regularity}. Una mayor regularidad no siempre significa un puntaje superior.`;
 }
 
 function statsSection(s){const arr=statsSelected(s),f=fmt(s),pts=sum(arr),counts=[10,9,8,7,6,5,4,3,2,1,'M'].map(v=>({value:v,count:arr.filter(a=>a.score===v).length})),n=arr.length,x=arr.filter(a=>a.xRing).length;
 const ends=Array.from({length:Math.ceil(n/f.perEnd)},(_,i)=>{const end=arr.slice(i*f.perEnd,i*f.perEnd+f.perEnd);return {number:i+1+(view.period==='second'?f.maxEnds/2:0),arrows:end,total:sum(end)}});
-const complete=completeEndStats(arr,f.perEnd),avg=complete.mean,endsDev=complete.deviation,previous=previousComparable(s),priorEnd=previous?completeEndStats(shots(previous),f.perEnd):null;
-if(view.statsSection==='resumen')return `<div class="stats">${[['Puntos',pts],['Flechas',n],['Promedio',n?money(pts/n):'—']].map(([l,v])=>`<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('')}</div>${explainedMetric('Promedio por flecha',n?`${money(pts/n)} puntos`:'—',n?`Promedio de las ${n} flechas seleccionadas.`:'No hay flechas en el período.','Es la puntuación total dividida por el número de flechas anotadas. Permite evaluar el nivel de puntaje, pero no indica dónde se agrupan los impactos.','Compara con entrenamientos de igual formato y observa a la vez el radio RMS y la variación por tandas.')}<p class="wa-section-insight">${e(summaryTrends(s,arr))}</p><div class="metric-list">${metric('Máximo posible',n*10)}${explainedMetric('Rendimiento',n?`${money(pts/n*10)} %`:'—',n?`Anotaste ${money(pts/n)} puntos por flecha, de un máximo de 10.`:'Anota algunas flechas para calcular el rendimiento.','Porcentaje de puntos conseguidos respecto del máximo posible de las flechas seleccionadas. Un porcentaje alto indica puntuación alta, pero no demuestra por sí solo una agrupación cerrada.','Compara rondas del mismo formato y revisa junto al rendimiento tu agrupación y la variación por tandas.')}${metric('Dieces',counts[0].count)}${metric('X (incluidas en los dieces)',x)}${metric('Nueves',counts[1].count)}${metric('M (0 puntos)',counts[10].count)}${metric('Amarillo (9–10)',arr.filter(a=>a.score>=9).length)}${metric('Rojo (7–8)',arr.filter(a=>a.score>=7&&a.score<=8).length)}${metric('Azul (5–6)',arr.filter(a=>a.score>=5&&a.score<=6).length)}${metric('Negro y blanco (1–4)',arr.filter(a=>Number(a.score)>=1&&Number(a.score)<=4).length)}</div>`;
+const complete=completeEndStats(arr,f.perEnd),avg=complete.mean,endsDev=complete.deviation,previous=view.page==='detail'?selectedTrainingComparison(s):previousComparable(s),priorEnd=previous?completeEndStats(shots(previous),f.perEnd):null;
+if(view.statsSection==='resumen')return `<div class="stats">${[['Puntos',pts],['Flechas',n],['Promedio',n?money(pts/n):'—']].map(([l,v])=>`<div class="stat"><b>${v}</b><small>${l}</small></div>`).join('')}</div>${explainedMetric('Promedio por flecha',n?`${money(pts/n)} puntos`:'—',n?`Promedio de las ${n} flechas seleccionadas.`:'No hay flechas en el período.','Es la puntuación total dividida por el número de flechas anotadas. Permite evaluar el nivel de puntaje, pero no indica dónde se agrupan los impactos.','Compara con entrenamientos de igual formato y observa a la vez el radio RMS y la variación por tandas.')} ${view.page==='detail'&&view.period==='all'?trainingComparisonChoice(s,'compareSummaryChoice'):''}<p class="wa-section-insight">${e(summaryTrends(s,arr))}</p><div class="metric-list">${metric('Máximo posible',n*10)}${explainedMetric('Rendimiento',n?`${money(pts/n*10)} %`:'—',n?`Anotaste ${money(pts/n)} puntos por flecha, de un máximo de 10.`:'Anota algunas flechas para calcular el rendimiento.','Porcentaje de puntos conseguidos respecto del máximo posible de las flechas seleccionadas. Un porcentaje alto indica puntuación alta, pero no demuestra por sí solo una agrupación cerrada.','Compara rondas del mismo formato y revisa junto al rendimiento tu agrupación y la variación por tandas.')}${metric('Dieces',counts[0].count)}${metric('X (incluidas en los dieces)',x)}${metric('Nueves',counts[1].count)}${metric('M (0 puntos)',counts[10].count)}${metric('Amarillo (9–10)',arr.filter(a=>a.score>=9).length)}${metric('Rojo (7–8)',arr.filter(a=>a.score>=7&&a.score<=8).length)}${metric('Azul (5–6)',arr.filter(a=>a.score>=5&&a.score<=6).length)}${metric('Negro y blanco (1–4)',arr.filter(a=>Number(a.score)>=1&&Number(a.score)<=4).length)}</div>`;
 if(view.statsSection==='distribucion')return `<h3>Distribución completa de 10 a M</h3><table class="distribution"><thead><tr><th>Zona</th><th>Distribución</th><th class="num">Flechas</th><th class="num">%</th></tr></thead><tbody>${counts.map(c=>`<tr><td><strong>${c.value}</strong></td><td style="width:38%"><div class="bar"><span style="width:${c.count/Math.max(1,...counts.map(x=>x.count))*100}%"></span></div></td><td class="num">${c.count}</td><td class="num">${n?money(c.count/n*100):'0'}%</td></tr>`).join('')}</tbody></table>${explainedMetric('Lectura de las puntuaciones',n?`${money(arr.filter(a=>Number(a.score)>=9).length/n*100)} % en amarillo`:'—',n?`${arr.filter(a=>Number(a.score)>=9).length} de ${n} flechas fueron 9 o 10.`:'Sin flechas seleccionadas.','Esta distribución muestra cuántas flechas cayeron en cada zona. Una distribución desplazada hacia 9–10 suele acompañar puntajes más altos, pero no identifica la causa técnica de los tiros.','Revisa qué zonas aparecen más frecuentemente y compara sesiones equivalentes antes de cambiar tu técnica.')}<p class="small muted">Las X forman parte de los dieces: no suman puntos adicionales.</p>`;
 if(view.statsSection==='agrupacion'){
  const group=groupingData(arr,f.faceCm),points=group.points,center=group.center,k=group.count;
@@ -577,7 +607,119 @@ if(view.statsSection==='evolucion')return `<h3>Resultados por tanda</h3><p class
 return '';
 }
 function detailStats(s){const tabs=[['resumen','Resumen'],['distribucion','Puntuaciones'],['agrupacion','Agrupación'],['evolucion','Por tandas'],['comparacion','Comparar']];return `<section class="card gap"><h2>Estadísticas completas</h2><div class="tabs" style="grid-template-columns:repeat(2,1fr)">${tabs.map(([id,label])=>`<button class="${view.statsSection===id?'active':''}" data-action="stats-section" data-value="${id}">${label}</button>`).join('')}</div>${view.statsSection==='comparacion'?compareSessions(s):statsHeader()+statsSection(s)}</section>`}
-function compareSessions(s){const f=fmt(s),sim=sessions.filter(x=>x.formatId===s.formatId&&x.status==='finished').sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));return `<p class="small muted">Se comparan solamente sesiones finalizadas del mismo formato (${e(f.distance)} y ${f.maxEnds*f.perEnd} flechas). Las sesiones incompletas no se mezclan con ellas.</p>${sim.length<2?'<div class="notice">Necesitas al menos dos entrenamientos finalizados de este mismo formato para comparar su evolución.</div>':''}<div class="gap">${sim.map(item=>`<div class="soft gap-xs"><div class="row"><strong>${e(item.title)}</strong><strong>${total(item)} pts</strong></div><small class="muted">${new Date(item.createdAt).toLocaleDateString('es-CL')} · ${archersLength(item)} flechas · ${money(total(item)/Math.max(1,archersLength(item)))} promedio</small><div class="bar"><span style="width:${total(item)/fmt(item).max*100}%"></span></div></div>`).join('')}</div>${sim.length>=2?`<div class="metric-list">${metric('Primera sesión',`${total(sim[0])} puntos`)}${metric('Última sesión',`${total(sim[sim.length-1])} puntos`)}${metric('Variación',`${total(sim[sim.length-1])-total(sim[0])} puntos`)}</div>`:''}`}
+// v0.6.4.28: selector manual de los mejores resultados locales. Nunca mezcla formatos.
+// La comparación automática sigue siendo el valor inicial; Resumen y Comparar comparten la selección B.
+function completedTrainingRound(x,f){
+ return !!x&&x.status==='finished'&&x.formatId===f.id&&Array.isArray(x.ends)
+  &&x.ends.length===f.maxEnds&&Array.isArray(x.current)&&x.current.length===0
+  &&x.ends.every(end=>Array.isArray(end)&&end.length===f.perEnd);
+}
+function bestComparableRounds(s,pool=sessions){
+ const f={...fmt(s),id:s.formatId};
+ const date=x=>Date.parse(x.createdAt||x.updatedAt||'');
+ const when=date(s);
+ return pool.filter(x=>x.id!==s.id&&completedTrainingRound(x,f)&&Number.isFinite(when)&&Number.isFinite(date(x))&&date(x)<when)
+  .sort((a,b)=>total(b)-total(a)||date(b)-date(a));
+}
+function compareNumber(value,decimals=false){return Number.isFinite(value)?decimals?money(value):String(value):'—'}
+// v0.6.4.28: mismos indicadores y fórmulas de Resumen, Puntuaciones,
+// Agrupación y Por tandas. Solo se comparan rondas completas del mismo formato.
+function compareRoundData(session,f){
+ const arr=shots(session),n=arr.length,pts=sum(arr),scoreCounts={};
+ for(const val of [10,9,8,7,6,5,4,3,2,1,'M'])scoreCounts[val]=arr.filter(a=>a.score===val).length;
+ const group=groupingData(arr,f.faceCm),points=group.points,center=group.center,k=group.count,scale=f.faceCm/2;
+ const sdH=k>=2?Math.sqrt(points.reduce((v,a)=>v+(a.x-center.x)**2,0)/k)*scale:NaN;
+ const sdV=k>=2?Math.sqrt(points.reduce((v,a)=>v+(a.y-center.y)**2,0)/k)*scale:NaN;
+ const radial=k>=2?points.reduce((v,a)=>v+Math.hypot(a.x-center.x,a.y-center.y),0)/k*scale:NaN;
+ let diameter=NaN;
+ if(k>=2){diameter=0;for(let i=0;i<k;i++)for(let j=i+1;j<k;j++)diameter=Math.max(diameter,Math.hypot(points[i].x-points[j].x,points[i].y-points[j].y)*scale);}
+ const quadrants=[points.filter(a=>a.x<0&&a.y<0).length,points.filter(a=>a.x>=0&&a.y<0).length,
+   points.filter(a=>a.x<0&&a.y>=0).length,points.filter(a=>a.x>=0&&a.y>=0).length];
+ const ends=completeEndStats(arr,f.perEnd),half=Math.floor(f.maxEnds*f.perEnd/2);
+ return {n,pts,avg:n?pts/n:NaN,performance:n?pts/(n*10)*100:NaN,scoreCounts,
+   x:arr.filter(a=>a.xRing).length,yellow:arr.filter(a=>Number(a.score)>=9).length,
+   red:arr.filter(a=>Number(a.score)>=7&&Number(a.score)<=8).length,
+   blue:arr.filter(a=>Number(a.score)>=5&&Number(a.score)<=6).length,
+   blackWhite:arr.filter(a=>Number(a.score)>=1&&Number(a.score)<=4).length,
+   groupCount:k,centerH:k?center.x*scale:NaN,centerV:k?center.y*scale:NaN,
+   rms:group.radiusCm,sdH,sdV,radial,diameter,quadrants,
+   ends:ends.totals,avgEnd:ends.mean,de:ends.deviation,
+   best:ends.complete?Math.max(...ends.totals):NaN,
+   worst:ends.complete?Math.min(...ends.totals):NaN,
+   firstHalf:sum(arr.slice(0,half)),secondHalf:sum(arr.slice(half))};
+}
+function compareRoundValue(value,digits=0,unit=''){
+ if(!Number.isFinite(value))return '—';
+ return `${digits?money(value):String(value)}${unit?' '+unit:''}`;
+}
+function compareOffset(value){
+ if(!Number.isFinite(value))return '—';
+ const fixed=Math.abs(value)<.005?0:value;
+ return `${fixed>0?'+':''}${money(fixed)} cm`;
+}
+function compareMetricGroup(title,rows,note=''){
+ return `<details class="wa-compare-category" ${title.startsWith('1.')?'open':''}><summary>${e(title)}</summary><div class="wa-compare-table" role="table" aria-label="${e(title)}"><div class="wa-compare-line wa-compare-head" role="row"><span role="columnheader">Indicador</span><span role="columnheader">A</span><span role="columnheader">B</span></div>${rows.map(([label,va,vb])=>`<div class="wa-compare-line" role="row"><span role="cell">${e(label)}</span><strong role="cell">${e(String(va))}</strong><strong role="cell">${e(String(vb))}</strong></div>`).join('')}</div>${note?`<p class="small muted">${e(note)}</p>`:''}</details>`;
+}
+function compareEvolutionChart(a,b,f,accumulated=false){
+ const maxY=accumulated?f.maxEnds*f.perEnd*10:f.perEnd*10;
+ const series=(values)=>accumulated?values.map((_,i)=>values.slice(0,i+1).reduce((n,v)=>n+v,0)):values;
+ const A=series(a.ends),B=series(b.ends),xMin=48,xMax=616,yMin=20,yMax=220;
+ const x=i=>xMin+(xMax-xMin)*i/Math.max(1,f.maxEnds-1);
+ const y=v=>yMax-(yMax-yMin)*v/maxY;
+ const pts=values=>values.map((v,i)=>`${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(' ');
+ const ticks=[0,maxY/2,maxY];
+ const grid=ticks.map(v=>`<line x1="${xMin}" y1="${y(v)}" x2="${xMax}" y2="${y(v)}" stroke="currentColor" opacity=".15"/><text x="${xMin-7}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor">${v}</text>`).join('');
+ const interval=f.maxEnds===20?4:3;
+ const labels=Array.from({length:f.maxEnds},(_,i)=>i).filter(i=>i===0||i===f.maxEnds-1||(i+1)%interval===0)
+   .map(i=>`<text x="${x(i)}" y="${yMax+20}" text-anchor="middle" font-size="12" fill="currentColor">${i+1}</text>`).join('');
+ const dots=(values,color)=>values.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${color}"/>`).join('');
+ return `<div class="wa-compare-chart"><div class="wa-compare-legend"><span class="wa-compare-legend-a">A · actual</span><span class="wa-compare-legend-b">B · elegido</span></div><svg viewBox="0 0 650 256" width="100%" role="img" aria-label="${e(accumulated?'Evolución acumulada de puntos':'Puntos de cada tanda')} de A y B, ${f.maxEnds} tandas"><g>${grid}${labels}</g><polyline points="${pts(A)}" fill="none" stroke="#1672d3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots(A,'#1672d3')}<polyline points="${pts(B)}" fill="none" stroke="#c77b13" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>${dots(B,'#c77b13')}<text x="${(xMin+xMax)/2}" y="252" text-anchor="middle" font-size="12" fill="currentColor">Tanda</text></svg></div>`;
+}
+function compareRoundRows(a,b,f){
+ const A=compareRoundData(a,f),B=compareRoundData(b,f);
+ const v=(key,digits=0,unit='')=>[compareRoundValue(A[key],digits,unit),compareRoundValue(B[key],digits,unit)];
+ const r=(label,key,digits=0,unit='')=>[label,...v(key,digits,unit)];
+ // Propiedades derivadas: exactamente las mismas zonas que usa Resumen.
+ for(const data of [A,B]){data.maxScore=data.n*10;data.ten=data.scoreCounts[10];data.nine=data.scoreCounts[9];data.miss=data.scoreCounts.M;}
+ const performanceRows=[r('Puntos','pts'),r('Flechas registradas','n'),r('Máximo posible','maxScore'),r('Promedio por flecha','avg',2),r('Rendimiento','performance',2,'%'),
+  r('Dieces (incluye X)','ten'),r('X (incluidas en los dieces)','x'),r('Nueves','nine'),r('Amarillo (9–10)','yellow'),r('Rojo (7–8)','red'),
+  r('Azul (5–6)','blue'),r('Negro y blanco (1–4)','blackWhite'),r('M (fuera)','miss')];
+ const distribution=[10,9,8,7,6,5,4,3,2,1,'M'].flatMap(score=>[
+  [`${score} · flechas`,String(A.scoreCounts[score]),String(B.scoreCounts[score])],
+  [`${score} · porcentaje`,compareRoundValue(A.scoreCounts[score]/A.n*100,2,'%'),compareRoundValue(B.scoreCounts[score]/B.n*100,2,'%')]
+ ]);
+ const grouping=[r('Impactos medidos (sin M)','groupCount'),
+  ['Centro medio horizontal',compareOffset(A.centerH),compareOffset(B.centerH)],
+  ['Centro medio vertical',compareOffset(A.centerV),compareOffset(B.centerV)],
+  r('Radio RMS','rms',2,'cm'),r('Desviación horizontal','sdH',2,'cm'),r('Desviación vertical','sdV',2,'cm'),
+  r('Distancia radial media','radial',2,'cm'),r('Diámetro máximo','diameter',2,'cm'),
+  ...['Arriba izquierda','Arriba derecha','Abajo izquierda','Abajo derecha'].map((label,i)=>[label,String(A.quadrants[i]),String(B.quadrants[i])])];
+ const regularity=[r('Mejor tanda','best'),r('Peor tanda','worst'),r('Promedio por tanda','avgEnd',2),
+  r('Desviación estándar por tanda (DE)','de',2),r('Primera mitad','firstHalf'),r('Segunda mitad','secondHalf')];
+ const endRows=Array.from({length:f.maxEnds},(_,i)=>[`Tanda ${i+1}`,String(A.ends[i]),String(B.ends[i])]);
+ return `${compareMetricGroup('1. Rendimiento · resumen',performanceRows,'Las X ya están incluidas en el conteo de dieces; no agregan puntuación.')}
+ ${compareMetricGroup('2. Distribución completa · 10 a M',distribution,'Se indica la cantidad de flechas y el porcentaje del total para cada zona.')}
+ ${compareMetricGroup('3. Agrupación y precisión',grouping,'Centro: valores horizontales positivos = derecha; verticales positivos = abajo. Distancias estimadas desde las marcas en pantalla. Solo impactos con coordenadas; M se excluye.')}
+ ${compareMetricGroup('4. Regularidad por tandas',regularity,'La DE usa tandas completas y no equivale a precisión respecto del centro.')}
+ <details class="wa-compare-category" open><summary>5. Evolución de puntajes</summary><p class="small muted">Línea azul: entrenamiento A abierto. Línea naranja: entrenamiento B elegido.</p><h5>Puntos por tanda</h5>${compareEvolutionChart(A,B,f)}<h5>Puntaje acumulado</h5>${compareEvolutionChart(A,B,f,true)}${compareMetricGroup('Detalle de las tandas',endRows)}</details>`;
+}
+
+function trainingComparisonCard(s,title,f){
+ const arr=shots(s),n=arr.length,group=groupingData(arr,f.faceCm),end=completeEndStats(arr,f.perEnd);
+ const small=[['Promedio',n?money(total(s)/n):'—'],['Dieces',arr.filter(x=>x.score===10).length],
+  ['Amarillo (9–10)',arr.filter(x=>Number(x.score)>=9).length],['M',arr.filter(x=>x.score==='M').length],
+  ['DE por tanda',compareNumber(end.deviation,true)],['RMS (cm)',compareNumber(group.radiusCm,true)]];
+ return `<section class="wa-compare-card" aria-label="${e(title)}"><div class="wa-compare-card-tag">${e(title)}</div><strong class="wa-compare-card-name">${e(s.archerName||'Arquero')}</strong><small class="muted">${e(trainingComparisonDate(s))}</small><div class="wa-compare-card-score">${total(s)} <span>puntos</span></div><dl>${small.map(([label,value])=>`<div><dt>${e(label)}</dt><dd>${e(value)}</dd></div>`).join('')}</dl></section>`;
+}
+function compareSessions(s){
+ const f=fmt(s),pool=bestComparableRounds(s),valid=completedTrainingRound(s,{...f,id:s.formatId});
+ // El mismo B seleccionado en Resumen; predeterminado: sesión anterior del mismo arquero.
+ const chosen=valid?selectedTrainingComparison(s):null;
+ const own=sessions.filter(x=>completedTrainingRound(x,{...f,id:s.formatId})&&comparisonArcherName(x.archerName)===comparisonArcherName(s.archerName))
+   .sort((a,b)=>(Date.parse(a.createdAt||a.updatedAt)||0)-(Date.parse(b.createdAt||b.updatedAt)||0));
+ const comparison=chosen&&valid?`<div class="wa-compare-overview">${trainingComparisonCard(s,'A · Entrenamiento abierto',f)}${trainingComparisonCard(chosen,'B · Entrenamiento elegido',f)}</div><p class="wa-section-insight">Diferencia A − B: ${total(s)-total(chosen)>0?'+':''}${total(s)-total(chosen)} puntos. ${comparisonArcherName(chosen.archerName)!==comparisonArcherName(s.archerName)?'Esta comparación es entre arqueros distintos; no corresponde a una evolución personal.':'Ambos entrenamientos pertenecen al mismo arquero.'}</p><h3>Comparación completa A vs. B</h3>${compareRoundRows(s,chosen,f)}<p class="small muted">La diferencia entre dos sesiones puede orientar tu entrenamiento, pero no demuestra por sí sola qué cambio técnico la causó. DE y RMS menores no garantizan un puntaje superior.</p>`:'<div class="notice">Selecciona un entrenamiento B válido para ver las dos estadísticas una al lado de la otra.</div>';
+ return `<h3>Entrenamiento A vs. B</h3><p class="small muted">A es el entrenamiento que abriste en el Historial. Elige B entre los mejores puntajes anteriores de este dispositivo, del mismo formato (${e(f.distance)} · ${f.maxEnds*f.perEnd} flechas). Puedes cambiarlo también desde Resumen.</p>${!valid?'<div class="notice">Completa tu sesión A para comparar dos rondas enteras.</div>':''}${trainingComparisonChoice(s,'compareBestChoice')}${valid?comparison:''}<h3>Histórico de este arquero</h3><p class="small muted">Las sesiones de este apartado pertenecen al mismo arquero y formato; no se mezclan resultados de personas distintas.</p>${own.length<2?'<div class="notice">Necesitas al menos dos sesiones completas de este arquero y formato para mostrar su evolución.</div>':''}<div class="gap">${own.map(item=>`<div class="soft gap-xs"><div class="row"><strong>${e(item.archerName||'Arquero')}</strong><strong>${total(item)} pts</strong></div><small class="muted">${e(trainingComparisonDate(item))} · ${archersLength(item)} flechas · ${money(total(item)/Math.max(1,archersLength(item)))} promedio</small><div class="bar"><span style="width:${Math.max(0,Math.min(100,total(item)/f.max*100))}%"></span></div></div>`).join('')}</div>${own.length>=2?`<div class="metric-list">${metric('Primera sesión',`${total(own[0])} puntos`)}${metric('Última sesión',`${total(own.at(-1))} puntos`)}${metric('Variación',`${total(own.at(-1))-total(own[0])} puntos`)}</div>`:''}`;
+}
 
 function personalHistory(){
  return `<section class="card gap"><div class="row"><h2>Mis competencias</h2><span class="pill">${personal.length} rondas</span></div><p class="small muted">Recibe un enlace o código individual, o importa el archivo .wascore. La copia es privada, de solo lectura y NO modifica las planillas oficiales.</p><button class="btn primary block" data-action="personal-receive-clipboard">📩 Recibir estadísticas por enlace</button><div class="field"><label for="importPersonal">Importar mi competencia (.wascore)</label><input id="importPersonal" type="file" aria-label="Archivo individual de competencia"></div><div class="sessions">${personal.length?personal.map(p=>`<button class="session" data-action="open-personal" data-value="${e(p.id)}"><div class="row"><strong>${e(p.title)}</strong><strong>${total(p)} pts</strong></div><div class="row"><small class="muted">${e(p.archerName)} · ${e(fmt(p).distance)} · ${e(p.eventDate||'')}</small><span class="pill good">Validada</span></div></button>`).join(''):'<div class="empty"><strong>Aún no tienes competencias importadas</strong><p class="small muted">Solicita al organizador tu archivo individual después de validar tu planilla.</p></div>'}</div></section>`;
@@ -1411,7 +1553,7 @@ if(action==='lock-draw'){await changeEvent(ev=>{if(!ev.draw.length)throw Error('
 if(action==='unlock-draw'){if(!confirmAction('¿Desbloquear el sorteo? Podrás modificar las inscripciones y realizar un nuevo sorteo.'))return;await changeEvent(ev=>{if(eventState(ev)==='running'||ev.cloudRoomId)throw Error('No se puede desbloquear un sorteo ya publicado o iniciado');ev.locked=false});return}
 
 if(action==='new'){view.page='new';render();return}
-if(action==='open'){view.active=value;view.page='detail';view.detailTab='planilla';view.period='all';view.impactScope='all';view.showAll=false;render();return}
+if(action==='open'){view.compareTargetId='';view.active=value;view.page='detail';view.detailTab='planilla';view.period='all';view.impactScope='all';view.showAll=false;render();return}
 if(action==='resume'){view.page='score';render();return}
 if(action==='open-detail'){view.page='detail';view.detailTab='planilla';render();return}
 if(action==='show-sheet'){view.page='detail';view.detailTab='planilla';view.showAll=true;render();return}
@@ -1536,7 +1678,7 @@ app.addEventListener('input',evt=>{
 });
 app.addEventListener('submit',async evt=>{if(evt.target.id!=='receiveTrainingForm')return;evt.preventDefault();await fetchIncomingTraining(new FormData(evt.target).get('trainingCode'));});
 app.addEventListener('submit',async evt=>{if(evt.target.id!=='createForm')return;evt.preventDefault();const form=evt.target,data=new FormData(form),archer=String(data.get('archer')||'').trim(),title=String(data.get('sessionTitle')||'').trim(),formatId=String(data.get('format')||'');if(!archer||!title||!formats[formatId])return;const s={id:uid(),createdAt:timestamp(),updatedAt:timestamp(),kind:'training',archerName:archer,title,formatId,status:'active',ends:[],current:[],revision:1};try{await persist(s);rememberTrainingArcherName(archer);view.active=s.id;view.page='score';view.detailTab='planilla';view.zoom=1;view.panX=0;view.panY=0;view.notice='';render()}catch(err){alertMsg(`No se pudo crear el entrenamiento: ${err.message}`,true)}});
-app.addEventListener('change',evt=>{if(evt.target.id==='testMode'){const selected=evt.target.checked;const badge=document.getElementById('testModeState');if(badge)badge.textContent=selected?'ACTIVADO':'DESACTIVADO';evt.target.closest('.test-mode-option')?.classList.toggle('test-mode-on',selected);return}if(evt.target.id==='targetSelect'){view.editShot=null;const ev=events.find(x=>x.id===view.activeEvent);const target=Number(evt.target.value);const slots=ev?.draw?.filter(x=>x.target===target)||[];if(slots.length){view.activeTarget=target;view.activePosition=slots[0].position;view.disputeVisible=false;view.correctionVisible=false;view.zoom=1;view.panX=0;view.panY=0;render()}return}if(evt.target.id==='spectatorFilter'){view.spectatorFilter=evt.target.value;render();return}if(evt.target.id==='spectatorLiveFilter'){view.spectatorLiveFilter=evt.target.value;view.spectatorMatchId=null;render();return}if(evt.target.id==='categoryFilter'){view.categoryFilter=evt.target.value;render();return}if(evt.target.id==='impactChoice'){view.impactScope=evt.target.value==='all'?'all':'end';if(view.impactScope==='end')view.impactEnd=Number(evt.target.value);render();return}if(evt.target.id==='importFile'){importFile(evt.target.files?.[0]);evt.target.value='';return}if(evt.target.id==='importEvent'){importEventFile(evt.target.files?.[0]);evt.target.value='';return}if(evt.target.id==='importPersonal'){importPersonalFile(evt.target.files?.[0]);evt.target.value='';return}if(evt.target.id==='leftPriority'){changeEvent(ev=>{if(ev.locked)throw Error('Sorteo bloqueado');ev.preferLeft=evt.target.checked;ev.draw=[]});return}});
+app.addEventListener('change',evt=>{if(evt.target.id==='compareBestChoice'||evt.target.id==='compareSummaryChoice'){view.compareTargetId=evt.target.value;render();return}if(evt.target.id==='testMode'){const selected=evt.target.checked;const badge=document.getElementById('testModeState');if(badge)badge.textContent=selected?'ACTIVADO':'DESACTIVADO';evt.target.closest('.test-mode-option')?.classList.toggle('test-mode-on',selected);return}if(evt.target.id==='targetSelect'){view.editShot=null;const ev=events.find(x=>x.id===view.activeEvent);const target=Number(evt.target.value);const slots=ev?.draw?.filter(x=>x.target===target)||[];if(slots.length){view.activeTarget=target;view.activePosition=slots[0].position;view.disputeVisible=false;view.correctionVisible=false;view.zoom=1;view.panX=0;view.panY=0;render()}return}if(evt.target.id==='spectatorFilter'){view.spectatorFilter=evt.target.value;render();return}if(evt.target.id==='spectatorLiveFilter'){view.spectatorLiveFilter=evt.target.value;view.spectatorMatchId=null;render();return}if(evt.target.id==='categoryFilter'){view.categoryFilter=evt.target.value;render();return}if(evt.target.id==='impactChoice'){view.impactScope=evt.target.value==='all'?'all':'end';if(view.impactScope==='end')view.impactEnd=Number(evt.target.value);render();return}if(evt.target.id==='importFile'){importFile(evt.target.files?.[0]);evt.target.value='';return}if(evt.target.id==='importEvent'){importEventFile(evt.target.files?.[0]);evt.target.value='';return}if(evt.target.id==='importPersonal'){importPersonalFile(evt.target.files?.[0]);evt.target.value='';return}if(evt.target.id==='leftPriority'){changeEvent(ev=>{if(ev.locked)throw Error('Sorteo bloqueado');ev.preferLeft=evt.target.checked;ev.draw=[]});return}});
 app.addEventListener('input',evt=>{if(evt.target.id==='historySearch'){const val=evt.target.value.toLocaleLowerCase('es');document.querySelectorAll('#historyList>.session').forEach(el=>{el.style.display=el.textContent.toLocaleLowerCase('es').includes(val)?'':'none'})}});
 
 // v0.6.4.18: la actualización es voluntaria, solo en una pantalla segura.

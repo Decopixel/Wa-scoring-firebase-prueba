@@ -402,3 +402,60 @@ body[data-wa-page="welcome"] #app{padding-bottom:calc(18px + env(safe-area-inset
 .wa-insight-expanded{display:grid;gap:8px;padding:9px 0 4px;color:var(--ink);line-height:1.5}
 .wa-insight-expanded p{margin:0;font-size:12px}
 @media(max-width:360px){.wa-metric-explained{padding:9px}.wa-insight-line strong{font-size:15px}}
+
+
+/* v0.6.4.28: comparador de los mejores resultados en pantallas pequeñas. */
+.wa-compare-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wa-compare-scores>div{display:grid;gap:5px;background:var(--soft);border-radius:12px;padding:12px;min-width:0}
+.wa-compare-scores small{color:var(--muted);overflow-wrap:anywhere;line-height:1.35}
+.wa-compare-scores strong{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.wa-compare-scores span{font-size:12px;color:var(--muted)}
+.wa-compare-table{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.wa-compare-line{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.8fr);gap:6px;align-items:center;padding:11px 9px;border-bottom:1px solid var(--line);font-size:12px}
+.wa-compare-line:last-child{border-bottom:0}
+.wa-compare-line span:first-child{overflow-wrap:anywhere}
+.wa-compare-line strong{text-align:right;font-variant-numeric:tabular-nums}
+.wa-compare-head{background:var(--soft);font-weight:750;color:var(--muted)}
+@media(max-width:360px){.wa-compare-scores strong{font-size:22px}.wa-compare-line{font-size:11px;padding:9px 6px}}
+
+/* 0.6.4.28 final: comparación A vs B, usable en pantallas angostas de iPhone */
+.wa-compare-picker{gap:7px;margin:10px 0 12px}
+.wa-compare-picker label{font-size:13px;font-weight:750}
+.wa-compare-picker select{max-width:100%;min-width:0}
+.wa-compare-picker small{font-size:11px;line-height:1.45}
+.wa-compare-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.wa-compare-card{display:flex;flex-direction:column;gap:5px;padding:11px 9px;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.wa-compare-card-tag{font-size:11px;font-weight:800;color:var(--green);line-height:1.35}
+.wa-compare-card-name{font-size:13px;overflow-wrap:anywhere;line-height:1.25}
+.wa-compare-card>small{font-size:11px}
+.wa-compare-card-score{font-size:24px;font-weight:850;line-height:1.2;font-variant-numeric:tabular-nums;white-space:normal}
+.wa-compare-card-score span{font-size:11px;font-weight:600;color:var(--muted)}
+.wa-compare-card dl{display:grid;gap:5px;margin:3px 0 0;padding:0}
+.wa-compare-card dl>div{display:flex;justify-content:space-between;gap:4px;border-top:1px solid var(--line);padding-top:5px;align-items:baseline}
+.wa-compare-card dt{font-size:10px;color:var(--muted);overflow-wrap:anywhere;line-height:1.3}
+.wa-compare-card dd{margin:0;font-size:11px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:370px){.wa-compare-overview{gap:6px}.wa-compare-card{padding:9px 7px}.wa-compare-card-score{font-size:20px}.wa-compare-card dd{font-size:10px}}
+
+/* v0.6.4.28 - comparación completa A vs. B: cinco bloques y gráficos adaptables. */
+.wa-compare-category{display:grid;gap:10px;margin-top:15px;min-width:0}
+.wa-compare-category>h4{font-size:16px;margin:6px 0 1px;line-height:1.35}
+.wa-compare-category>h5{font-size:13px;margin:12px 0 0}
+.wa-compare-category .wa-compare-table{min-width:0}
+.wa-compare-category .wa-compare-line{grid-template-columns:minmax(0,1.5fr) minmax(0,.76fr) minmax(0,.76fr)}
+.wa-compare-chart{min-width:0;width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 7px 3px;overflow:hidden}
+.wa-compare-chart svg{display:block;max-width:100%;height:auto;overflow:visible;color:var(--muted)}
+.wa-compare-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;font-weight:700;margin:4px 8px 0}
+.wa-compare-legend-a:before,.wa-compare-legend-b:before{content:"";display:inline-block;width:11px;height:4px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.wa-compare-legend-a:before{background:#1672d3}
+.wa-compare-legend-b:before{background:#c77b13}
+@media(max-width:390px){.wa-compare-category .wa-compare-line{font-size:11px;padding:9px 6px;gap:4px}.wa-compare-category .wa-compare-line strong{font-size:11px}}
+
+/* Pestañas plegables para no mostrar ~70 filas de golpe en iPhone. */
+details.wa-compare-category{display:block;min-width:0;margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:0 10px 10px}
+details.wa-compare-category:not([open]){padding-bottom:0}
+details.wa-compare-category>summary{cursor:pointer;list-style-position:inside;font-size:15px;line-height:1.4;font-weight:800;padding:12px 0;color:var(--ink)}
+details.wa-compare-category>summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+details.wa-compare-category>.wa-compare-table{margin:0}
+details.wa-compare-category>h5{font-size:13px;margin:12px 0 5px}
+.wa-compare-chart{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.wa-compare-chart svg{min-width:490px}
