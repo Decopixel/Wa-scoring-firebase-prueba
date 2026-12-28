@@ -1,14 +1,13 @@
-/* WA Scoring 0.6.4.28 — registro de novedades. No usa Firebase ni IndexedDB. */
+/* WA Scoring 0.6.4.29 — registro de novedades. No usa Firebase ni IndexedDB. */
 (() => {
  'use strict';
  // Actualizar estos datos en CADA próxima versión que tenga novedades visibles.
  const RELEASE = Object.freeze({
-  version:'0.6.4.28',
+  version:'0.6.4.29',
   changes:[
-   'Comparar: todos los indicadores de Resumen, Puntuaciones, Agrupación y Por tandas, lado a lado (A vs. B).',
-   'Comparar: gráficos superpuestos de puntos por tanda y acumulados, con desglose de cada tanda.',
-   'Resumen: se mantiene el selector del entrenamiento B; la elección también cambia la pestaña Comparar.',
-   'Solo se comparan sesiones completas anteriores del mismo formato. No se modifican los datos guardados.'
+   'Entrenamiento: la tanda actual y los puntos acumulados destacan en un panel azul de lectura rápida.',
+   'Nuevo encabezado con letras más grandes, manteniendo el nombre del arquero a la izquierda.',
+   'La diana ampliada, los controles, la planilla, los resultados y la comparación estadística conservan su funcionamiento.'
 
   ]
  });
